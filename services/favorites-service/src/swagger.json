@@ -1,0 +1,40 @@
+
+{
+  "openapi": "3.0.0",
+  "info": { "title": "Favorites Service API", "version": "1.0.0" },
+  "servers": [{ "url": "http://localhost:3003" }],
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } }
+  },
+  "paths": {
+    "/api/favorites": {
+      "get": {
+        "tags": ["Favorites"], "summary": "Listar favoritos del usuario",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Lista de favoritos" } }
+      },
+      "post": {
+        "tags": ["Favorites"], "summary": "Agregar ítem a favoritos",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object",
+          "properties": {
+            "item_id":    { "type": "string" },
+            "item_title": { "type": "string" },
+            "item_image": { "type": "string" }
+          },
+          "required": ["item_id"]
+        }}}},
+        "responses": { "201": { "description": "Favorito agregado" }, "409": { "description": "Ya existe" } }
+      }
+    },
+    "/api/favorites/{item_id}": {
+      "delete": {
+        "tags": ["Favorites"], "summary": "Eliminar de favoritos",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "item_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Eliminado" } }
+      }
+    }
+  }
+}

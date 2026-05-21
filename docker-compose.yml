@@ -1,0 +1,173 @@
+version: '3.9'
+
+services:
+
+  # ─── NGINX API GATEWAY ───────────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: recohub-gateway
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth-service
+      - catalog-service
+      - favorites-service
+      - reviews-service
+      - movies-service
+      - games-service
+    networks:
+      - recohub-net
+
+  # ─── AUTH SERVICE ────────────────────────────────────────────
+  auth-service:
+    build: ./services/auth-service
+    container_name: auth-service
+    environment:
+      - PORT=3001
+      - DB_HOST=auth-db
+      - DB_PORT=5432
+      - DB_NAME=auth_db
+      - DB_USER=postgres
+      - DB_PASS=postgres
+      - JWT_SECRET=recohub_super_secret_key
+    ports:
+      - "3001:3001"
+    depends_on:
+      - auth-db
+    networks:
+      - recohub-net
+
+  auth-db:
+    image: postgres:15-alpine
+    container_name: auth-db
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    networks:
+      - recohub-net
+
+  # ─── CATALOG SERVICE ─────────────────────────────────────────
+  catalog-service:
+    build: ./services/catalog-service
+    container_name: catalog-service
+    environment:
+      - PORT=3002
+      - EXTERNAL_API_URL=https://api.rawg.io/api  # Reemplazar con API de compañeros
+      - EXTERNAL_API_KEY=your_api_key_here
+    ports:
+      - "3002:3002"
+    networks:
+      - recohub-net
+
+  # ─── FAVORITES SERVICE ───────────────────────────────────────
+  favorites-service:
+    build: ./services/favorites-service
+    container_name: favorites-service
+    environment:
+      - PORT=3003
+      - DB_HOST=favorites-db
+      - DB_PORT=5432
+      - DB_NAME=favorites_db
+      - DB_USER=postgres
+      - DB_PASS=postgres
+      - JWT_SECRET=recohub_super_secret_key
+    ports:
+      - "3003:3003"
+    depends_on:
+      - favorites-db
+    networks:
+      - recohub-net
+
+  favorites-db:
+    image: postgres:15-alpine
+    container_name: favorites-db
+    environment:
+      POSTGRES_DB: favorites_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - favorites-db-data:/var/lib/postgresql/data
+    networks:
+      - recohub-net
+
+  # ─── REVIEWS SERVICE ─────────────────────────────────────────
+  reviews-service:
+    build: ./services/reviews-service
+    container_name: reviews-service
+    environment:
+      - PORT=3004
+      - MONGO_URI=mongodb://reviews-db:27017/reviews_db
+      - JWT_SECRET=recohub_super_secret_key
+    ports:
+      - "3004:3004"
+    depends_on:
+      - reviews-db
+    networks:
+      - recohub-net
+
+  reviews-db:
+    image: mongo:6
+    container_name: reviews-db
+    volumes:
+      - reviews-db-data:/data/db
+    networks:
+      - recohub-net
+
+  # ─── API PELÍCULAS (FastAPI) ─────────────────────────────────
+  movies-api:
+    build: ./APIREST_indiv
+    container_name: movies-api
+    ports:
+      - "8000:8000"
+    networks:
+      - recohub-net
+
+  # ─── MOVIES SERVICE ──────────────────────────────────────────
+  movies-service:
+    build: ./services/movies-service
+    container_name: movies-service
+    environment:
+      - PORT=3005
+      - EXTERNAL_API_URL=http://movies-api:8000
+    ports:
+      - "3005:3005"
+    depends_on:
+      - movies-api
+    networks:
+      - recohub-net
+# ─── API VIDEOJUEGOS (Flask) ──────────────────────────────
+  games-api:
+    build: ./APIREST_videojuegos
+    container_name: games-api
+    ports:
+      - "5000:5000"
+    networks:
+      - recohub-net
+
+  # ─── GAMES SERVICE ────────────────────────────────────────
+  games-service:
+    build: ./services/games-service
+    container_name: games-service
+    environment:
+      - PORT=3006
+      - EXTERNAL_API_URL=http://games-api:5000
+    ports:
+      - "3006:3006"
+    depends_on:
+      - games-api
+    networks:
+      - recohub-net
+
+volumes:
+  auth-db-data:
+  favorites-db-data:
+  reviews-db-data:
+
+networks:
+  recohub-net:
+    driver: bridge

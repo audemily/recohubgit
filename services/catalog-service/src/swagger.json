@@ -1,0 +1,35 @@
+{
+  "openapi": "3.0.0",
+  "info": { "title": "Catalog Service API", "version": "1.0.0", "description": "Proxy adaptador hacia API externa - RecoHub" },
+  "servers": [{ "url": "http://localhost:3002" }],
+  "paths": {
+    "/api/catalog/items": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Listar ítems del catálogo",
+        "parameters": [
+          { "name": "page",      "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "page_size", "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "search",    "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Lista de ítems normalizados" }, "502": { "description": "Error API externa" } }
+      }
+    },
+    "/api/catalog/items/{id}": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Detalle de un ítem",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Ítem normalizado" }, "404": { "description": "No encontrado" } }
+      }
+    },
+    "/api/catalog/search": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Buscar ítems por texto",
+        "parameters": [{ "name": "q", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Resultados de búsqueda" } }
+      }
+    }
+  }
+}
